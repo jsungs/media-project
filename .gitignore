@@ -1,0 +1,28 @@
+# 1. 환경 변수 및 보안 파일
+.env
+.env.*
+*.pem
+*.key
+*.sql
+
+# 2. React 관련 파일
+node_modules/
+dist/
+
+# 3. FastAPI 관련 파일
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# 4. 로그 파일
+*.log
+
+# 5. 개발 도구 설정
+.vscode/
+.idea/
+
+# 6. 운영체제 관련 파일
+.DS_Store
+Thumbs.db

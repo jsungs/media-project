@@ -1,0 +1,90 @@
+name: service1
+
+services:
+
+  # 1. Nginx + React
+  nginx:
+    build: ./frontend
+    image: service1-nginx:1.0
+    container_name: nginx1
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - fastapi
+    networks:
+      - service1-network
+
+  # 2. MariaDB
+  mariadb:
+    image: mariadb:11.4
+    container_name: mariadb1
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: media_db
+      MARIADB_USER: media
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      TZ: Asia/Seoul
+    volumes:
+      - mariadb-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - service1-network
+
+  # 3. Elasticsearch
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.0
+    container_name: elasticsearch1
+    restart: unless-stopped
+    ports:
+      - "9200:9200"
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms1g -Xmx1g"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    networks:
+      - service1-network
+
+  # 4. FastAPI
+  fastapi:
+    build: ./backend
+    image: service1-fastapi:1.0
+    container_name: fastapi1
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      DB_HOST: mariadb
+      DB_PORT: 3306
+      DB_USER: media
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: media_db
+      ELASTICSEARCH_HOST: "http://elasticsearch:9200"
+      TZ: Asia/Seoul
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_started
+    networks:
+      - service1-network
+
+# 5. 네트워크 설정
+networks:
+  service1-network:
+    name: service1-network
+    driver: bridge
+
+# 6. 볼륨 설정
+volumes:
+  mariadb-data:
+  elasticsearch-data:
