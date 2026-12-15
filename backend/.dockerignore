@@ -1,0 +1,25 @@
+# 1. 가상 환경
+venv/
+.venv/
+
+# 2. 캐시 파일
+__pycache__/
+*.pyc
+*.pyo
+
+# 3. Git 관련 파일
+.git/
+.gitignore
+
+# 4. 환경 변수 및 보안 관련 파일
+.env
+.env.*
+*.pem
+*.sql
+
+# 5. 로그 파일
+*.log
+
+# 6. 개발 도구 설정
+.vscode/
+.idea/

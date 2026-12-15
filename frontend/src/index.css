@@ -1,0 +1,15 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, "맑은 고딕", sans-serif;
+    background-color: #f1f5f9;
+    color: #222;
+}
+
+button,
+input {
+    font-family: inherit;
+}
