@@ -1,0 +1,81 @@
+name: Service1 CI
+
+# 1. 실행 조건
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+# 2. GitHub Actions 권한
+permissions:
+  id-token: write
+  contents: read
+
+# 3. 공통 환경 변수
+env:
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  ECR_NGINX_REPOSITORY: service1-nginx
+  ECR_FASTAPI_REPOSITORY: service1-fastapi
+
+# 4. 작업 정의
+jobs:
+  build-and-push:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # 4-1. GitHub 소스 코드 가져오기
+      - name: Checkout source code
+        uses: actions/checkout@v4
+      
+
+      # GitHub 고유 ID 확인 (추가)
+      - name: Check GitHub ID
+        run: |
+          echo "Owner ID: ${{ github.repository_owner_id }}"
+          echo "Repository ID: ${{ github.repository_id }}"
+          echo "Repository: ${{ github.repository }}"
+          echo "Branch: ${{ github.ref }}"
+
+      # 4-2. AWS OIDC 인증
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # 4-3. AWS ECR 로그인
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # 4-4. React + Nginx 이미지 빌드 및 업로드
+      - name: Build and push Nginx image
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build \
+            -t $ECR_REGISTRY/$ECR_NGINX_REPOSITORY:$IMAGE_TAG \
+            -t $ECR_REGISTRY/$ECR_NGINX_REPOSITORY:latest \
+            ./frontend
+
+          docker push $ECR_REGISTRY/$ECR_NGINX_REPOSITORY:$IMAGE_TAG
+          docker push $ECR_REGISTRY/$ECR_NGINX_REPOSITORY:latest
+
+      # 4-5. FastAPI 이미지 빌드 및 업로드
+      - name: Build and push FastAPI image
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build \
+            -t $ECR_REGISTRY/$ECR_FASTAPI_REPOSITORY:$IMAGE_TAG \
+            -t $ECR_REGISTRY/$ECR_FASTAPI_REPOSITORY:latest \
+            ./backend
+
+          docker push $ECR_REGISTRY/$ECR_FASTAPI_REPOSITORY:$IMAGE_TAG
+          docker push $ECR_REGISTRY/$ECR_FASTAPI_REPOSITORY:latest
