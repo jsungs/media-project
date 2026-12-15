@@ -1,3 +1,6 @@
+name: Service1 CD
+
+# 1. CI 작업 완료 후 실행
 on:
   workflow_run:
     workflows:
